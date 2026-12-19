@@ -1,6 +1,6 @@
 # stateless-bot
 
-A framework for stateless Discord bots, a toolkit for focusing on domain logic.
+A framework for stateless Discord bot, a toolkit for focusing on domain logic.
 
 ## Usage
 
@@ -75,7 +75,12 @@ bot.defineCommand("ping", (ctx: CommandContext) => {
 })
 
 const app = new Hono()
-  .post("/api/interactions", handler(bot))
+  .post("/api/interactions", handler(bot, {
+    publicKey: process.env.DISCORD_PUBLIC_KEY
+  }))
+  // or you can write
+  //import { verifyKeyMiddleware } from "hono/middleware"
+  //app.post("/api/interactions", verifyKeyMiddleware(process.env.DISCORD_PUBLIC_KEY), handler(bot))
 
 export default app
 ```

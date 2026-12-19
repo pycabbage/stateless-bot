@@ -184,6 +184,13 @@ settings:
 importers:
 
   .:
+    dependencies:
+      discord-api-types:
+        specifier: ^0.38.64
+        version: 0.38.64
+      discord-interactions:
+        specifier: ^4.4.0
+        version: 4.4.0
     devDependencies:
       oxfmt:
         specifier: ^0.83.0
@@ -600,6 +607,13 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  discord-api-types@0.38.64:
+    resolution: {integrity: sha512-86cY141WU4rnn8sa0wBrfth/p3k5fIxUSu4qAMD1R0gzDWlBfDGEhxT/mk7x4HXQ0SLSp8qpuYebbP6rUgydGg==}
+
+  discord-interactions@4.4.0:
+    resolution: {integrity: sha512-jjJx8iwAeJcj8oEauV43fue9lNqkf38fy60aSs2+G8D1nJmDxUIrk08o3h0F3wgwuBWWJUZO+X/VgfXsxpCiJA==}
+    engines: {node: '>=18.4.0'}
+
   oxfmt@0.83.0:
     resolution: {integrity: sha512-adO1lpcbDm74FxJyBCbVUmYGP7I2mNYk+7nph3lcKVgmRklELS3x2dXVB0Os/tVN3DxY/13bWqGaXxRcKismSA==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -838,6 +852,10 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
+
+  discord-api-types@0.38.64: {}
+
+  discord-interactions@4.4.0: {}
 
   oxfmt@0.83.0:
     dependencies:

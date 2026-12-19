@@ -6,6 +6,10 @@
   "scripts": {
     "lint": "oxfmt && oxlint --fix"
   },
+  "dependencies": {
+    "discord-api-types": "^0.38.64",
+    "discord-interactions": "^4.4.0"
+  },
   "devDependencies": {
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",

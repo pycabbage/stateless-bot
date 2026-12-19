@@ -15,7 +15,8 @@
         "assertionStyle": "never"
       }
     ],
-    "typescript/no-unsafe-function-type": "error"
+    "typescript/no-unsafe-function-type": "error",
+    "typescript/ban-ts-comment": "error"
   },
   "env": {
     "builtin": true
