@@ -1,5 +1,4 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import type { APIInteraction } from "discord-api-types/v10"
 import { ComponentType } from "discord-api-types/v10"
@@ -234,7 +233,13 @@ await test("edit / followup", async (t) => {
   }
 
   function ctxFor(id: string, send: typeof fetch, token?: string) {
-    const source = { type: 2, id, application_id: "app", token: "itok", channel_id: "c1" }
+    const source = {
+      type: 2,
+      id,
+      application_id: "app",
+      token: "itok",
+      channel: { id: "c1", type: 0 },
+    }
     return { source, ctx: restore(JSON.stringify(source), { token, fetch: send }) }
   }
   const fresh = snowflake(0)
@@ -243,9 +248,6 @@ await test("edit / followup", async (t) => {
   const reply = <PingMessage message="" />
   const body = pingJson("Ping me to test the bot.").data
   const api = "https://discord.com/api/v10"
-  const { version } = JSON.parse(
-    readFileSync(new URL("../../package.json", import.meta.url), "utf8")
-  )
 
   await t.test("edits through the webhook while the token is valid", async () => {
     const { calls, send } = stub()
@@ -260,7 +262,6 @@ await test("edit / followup", async (t) => {
     assert.equal(call?.method, "PATCH")
     assert.equal(call?.headers.get("authorization"), null)
     assert.equal(call?.headers.get("content-type"), "application/json")
-    assert.equal(call?.headers.get("user-agent"), `DiscordBot (stateless-bot, ${version})`)
     assert.deepEqual(call?.body, body)
   })
 
@@ -288,9 +289,49 @@ await test("edit / followup", async (t) => {
           ["PATCH", `${api}/channels/c1/messages/${target}`, "Bot bot"],
         ]
       )
+      assert.equal(calls[1]?.headers.get("content-type"), "application/json")
       assert.deepEqual(calls[1]?.body, body)
     })
   }
+
+  await t.test("after expiry, a rejected lookup throws", async () => {
+    const { send } = stub(new Response("Missing Access", { status: 403 }))
+    await assert.rejects(
+      ctxFor(old, send, "bot").ctx.edit(reply),
+      /GET failed with 403: Missing Access/
+    )
+  })
+
+  await t.test("after expiry, a rejected channel edit throws", async () => {
+    const { send } = stub(
+      Response.json([{ id: "m1", interaction_metadata: { id: old } }]),
+      new Response("Missing Permissions", { status: 403 })
+    )
+    await assert.rejects(
+      ctxFor(old, send, "bot").ctx.edit(reply),
+      /PATCH failed with 403: Missing Permissions/
+    )
+  })
+
+  await t.test("sends a follow-up through the webhook without the bot token", async () => {
+    const { calls, send } = stub()
+    await ctxFor(fresh, send, "bot").ctx.followup(reply)
+    assert.equal(calls.length, 1)
+    const [call] = calls
+    assert.equal(call?.url, `${api}/webhooks/app/itok`)
+    assert.equal(call?.method, "POST")
+    assert.equal(call?.headers.get("authorization"), null)
+    assert.equal(call?.headers.get("content-type"), "application/json")
+    assert.deepEqual(call?.body, body)
+  })
+
+  await t.test("a rejected follow-up throws", async () => {
+    const { send } = stub(new Response("Unknown Webhook", { status: 404 }))
+    await assert.rejects(
+      ctxFor(fresh, send).ctx.followup(reply),
+      /POST failed with 404: Unknown Webhook/
+    )
+  })
 
   await t.test("rejects after expiry without a bot token", async () => {
     const { calls, send } = stub()

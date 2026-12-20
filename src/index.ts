@@ -69,25 +69,8 @@ function define<K extends Kind>(kind: K) {
 export const defineAction = define("action")
 export const defineCommand = define("command")
 
-// Duplicated from package.json (a test checks they match)
-const userAgent = "DiscordBot (stateless-bot, 0.0.0)"
-
-async function request(
-  options: StatelessBotOptions,
-  method: string,
-  path: string,
-  body?: APIInteractionResponseCallbackData,
-  token?: string
-): Promise<Response> {
-  const headers = new Headers({ "content-type": "application/json", "user-agent": userAgent })
-  if (token) headers.set("authorization", `Bot ${token}`)
-  // Called from a local, not as options.fetch(), so a native fetch keeps a valid `this`
-  const send = options.fetch ?? fetch
-  const res = await send(RouteBases.api + path, {
-    method,
-    headers,
-    body: body && JSON.stringify(body),
-  })
+/** fetch resolves on 4xx/5xx; a request Discord rejects must throw */
+async function ok(res: Response, method: string): Promise<Response> {
   if (!res.ok)
     throw new Error(`Discord API ${method} failed with ${res.status}: ${await res.text()}`)
   return res
@@ -107,14 +90,17 @@ function expired(id: string): boolean {
 // Not tested against the live API; replace if Discord does not allow this lookup/edit.
 async function findOriginalResponse(
   interaction: APIInteraction,
-  options: StatelessBotOptions,
+  send: typeof fetch,
   token: string
 ): Promise<string | undefined> {
-  const channelId = interaction.channel?.id ?? interaction.channel_id
+  const channelId = interaction.channel?.id
   if (!channelId) return undefined
   const query = `?around=${interaction.id}&limit=100`
-  const path = Routes.channelMessages(channelId) + query
-  const res = await request(options, "GET", path, undefined, token)
+  const url = RouteBases.api + Routes.channelMessages(channelId) + query
+  const res = await ok(
+    await send(url, { method: "GET", headers: { authorization: `Bot ${token}` } }),
+    "GET"
+  )
   const messages: RESTGetAPIChannelMessagesResult = await res.json()
   const message = messages.find((m) => m.interaction_metadata?.id === interaction.id)
   if (!message) return undefined
@@ -126,6 +112,8 @@ function context<I extends APIInteraction>(
   interaction: I,
   options: StatelessBotOptions
 ): Context<I> {
+  // Called from a local, not as options.fetch(), so a native fetch keeps a valid `this`
+  const send = options.fetch ?? fetch
   return {
     interaction,
     get user() {
@@ -142,7 +130,14 @@ function context<I extends APIInteraction>(
           interaction.token,
           "@original"
         )
-        await request(options, "PATCH", path, body)
+        await ok(
+          await send(RouteBases.api + path, {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          }),
+          "PATCH"
+        )
         return
       }
       if (!options.token) {
@@ -152,14 +147,21 @@ function context<I extends APIInteraction>(
             "(ephemeral responses and messages in channels the bot cannot read still cannot be edited)."
         )
       }
-      const path = await findOriginalResponse(interaction, options, options.token)
+      const path = await findOriginalResponse(interaction, send, options.token)
       if (!path) {
         throw new Error(
           "Cannot edit the response: the interaction token expired (15 minutes) and the original response was not found in the channel. " +
             "Ephemeral responses and messages in channels the bot cannot read cannot be edited after expiry."
         )
       }
-      await request(options, "PATCH", path, body, options.token)
+      await ok(
+        await send(RouteBases.api + path, {
+          method: "PATCH",
+          headers: { "content-type": "application/json", authorization: `Bot ${options.token}` },
+          body: JSON.stringify(body),
+        }),
+        "PATCH"
+      )
     },
     followup: async (root) => {
       const body = dataOf(root)
@@ -169,7 +171,14 @@ function context<I extends APIInteraction>(
         )
       }
       const path = Routes.webhook(interaction.application_id, interaction.token)
-      await request(options, "POST", path, body)
+      await ok(
+        await send(RouteBases.api + path, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        }),
+        "POST"
+      )
     },
     serialize: () => JSON.stringify(interaction),
   }
