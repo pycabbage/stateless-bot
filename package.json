@@ -1,6 +1,6 @@
 {
   "name": "stateless-bot",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "A framework for stateless Discord bot, a toolkit for focusing on domain logic.",
   "keywords": [
     "bot",
