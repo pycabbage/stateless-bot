@@ -1,4 +1,4 @@
-import { defineConfig } from "cf/config"
+import { bindings, defineConfig, exports } from "cf/config"
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" }
 
 export default defineConfig({
@@ -6,13 +6,14 @@ export default defineConfig({
     name: "cloudflare-workers",
     compatibilityDate: "2026-10-06",
     entrypoint,
+    // Keyed by the exported class name. The Worker starts it through `exports` from "cloudflare:workers".
+    exports: {
+      PingWorkflow: exports.workflow({ name: "ping-workflow" }),
+    },
+    // Local values go in .dev.vars
     env: {
-      // Declare bindings here with `import { bindings, defineConfig } from 'cf/config'`.
-      // No options are needed for local development:
-      // MY_KV: bindings.kv(),
-      // MY_DB: bindings.d1(),
-      // MY_BUCKET: bindings.r2(),
-      // MY_VAR: bindings.text('my-variable'),
+      DISCORD_PUBLIC_KEY: bindings.secret(),
+      DISCORD_BOT_TOKEN: bindings.secret(),
     },
   },
 })

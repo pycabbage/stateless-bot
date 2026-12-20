@@ -16,7 +16,11 @@
       }
     ],
     "typescript/no-unsafe-function-type": "error",
-    "typescript/ban-ts-comment": "error"
+    "typescript/ban-ts-comment": "error",
+    "func-style": ["error", "declaration"],
+    "typescript/consistent-type-definitions": "error",
+    "no-restricted-globals": ["error", "globalThis", "window"],
+    "unicorn/prefer-global-this": "error"
   },
   "env": {
     "builtin": true

@@ -3,6 +3,18 @@
     "module": "nodenext",
     "target": "esnext",
     "strict": true,
-    "jsx": "react-jsx"
-  }
+    "jsx": "react-jsx",
+    "jsxImportSource": "stateless-bot",
+    "rootDir": "src",
+    "outDir": "dist",
+    "declaration": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "paths": {
+      "stateless-bot": ["./src/index.ts"],
+      "stateless-bot/hono": ["./src/hono.ts"],
+      "stateless-bot/jsx-runtime": ["./src/jsx-runtime.ts"]
+    }
+  },
+  "include": ["src"]
 }

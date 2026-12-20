@@ -12,7 +12,7 @@
     "types": [],
     "lib": ["ESNext"],
     "jsx": "react-jsx",
-    "jsxImportSource": "hono/jsx"
+    "jsxImportSource": "stateless-bot"
   },
   "include": ["src", "cloudflare.config.ts", ".cloudflare/types"]
 }

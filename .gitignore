@@ -140,6 +140,11 @@ dist
 !.yarn/sdks
 !.yarn/versions
 
+# Cloudflare (local secrets and generated files)
+.dev.vars
+.dev.vars.*
+.cloudflare/
+
 # Vite files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*

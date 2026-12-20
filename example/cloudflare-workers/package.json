@@ -8,13 +8,14 @@
     "typecheck": "cf workers types && tsc"
   },
   "dependencies": {
-    "hono": "^5.0.3"
+    "hono": "catalog:",
+    "stateless-bot": "workspace:*"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.0",
     "@hono/cli": "^1.0.1",
     "cf": "^1.2.0",
-    "typescript": "^7.1.2",
+    "typescript": "catalog:",
     "vite": "^8.4.4"
   }
 }

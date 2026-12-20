@@ -181,6 +181,15 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    hono:
+      specifier: ^5.0.3
+      version: 5.0.3
+    typescript:
+      specifier: ^7.1.2
+      version: 7.1.2
+
 importers:
 
   .:
@@ -192,6 +201,12 @@ importers:
         specifier: ^4.4.0
         version: 4.4.0
     devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      hono:
+        specifier: 'catalog:'
+        version: 5.0.3
       oxfmt:
         specifier: ^0.83.0
         version: 0.83.0
@@ -202,14 +217,17 @@ importers:
         specifier: ^7.1.2000
         version: 7.1.2000
       typescript:
-        specifier: ^7.1.2
+        specifier: 'catalog:'
         version: 7.1.2
 
   example/cloudflare-workers:
     dependencies:
       hono:
-        specifier: ^5.0.3
+        specifier: 'catalog:'
         version: 5.0.3
+      stateless-bot:
+        specifier: workspace:*
+        version: link:../..
     devDependencies:
       '@cloudflare/vite-plugin':
         specifier: ^2.2.0
@@ -221,7 +239,7 @@ importers:
         specifier: ^1.2.0
         version: 1.2.0(@types/node@26.6.12)
       typescript:
-        specifier: ^7.1.2
+        specifier: 'catalog:'
         version: 7.1.2
       vite:
         specifier: ^8.4.4

@@ -16,5 +16,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/setup@v3.2.0
       - run: pnpm install
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm --filter @stateless-bot/example-cloudflare-workers typecheck
       - run: pnpm oxfmt --check
       - run: pnpm oxlint
