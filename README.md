@@ -270,3 +270,45 @@ The workflow class is declared under `exports` in `cloudflare.config.ts`, and `D
 - The serialized string contains the interaction token. Treat it as a secret. It never contains the bot token.
 - `restore` does not need the bot instance. It needs a bot token only for edits after the interaction token expires.
 - The same pattern works with any system that can pass a string, such as Vercel Workflows or a queue.
+
+## Sending messages outside interactions
+
+`<message>` renders to an interaction response (`{ type: 4, data }`), which is what interaction handlers return directly. When sending or editing messages through Discord's REST API, pass it to `toMessage()` to extract the message JSON body (`MessageData`):
+
+With `@discordjs/rest`:
+
+```tsx
+import { REST } from "@discordjs/rest"
+import { Routes } from "discord-api-types/v10"
+import { toMessage } from "stateless-bot"
+
+const rest = new REST({ version: "10" }).setToken(process.env.DISCORD_BOT_TOKEN)
+
+await rest.post(Routes.channelMessages(channelId), {
+  body: toMessage(
+    <message>
+      <container>
+        <text-display>Hello from REST!</text-display>
+      </container>
+    </message>
+  ),
+})
+```
+
+With `fetch`:
+
+```tsx
+import { RouteBases, Routes } from "discord-api-types/v10"
+import { toMessage } from "stateless-bot"
+
+await fetch(RouteBases.api + Routes.channelMessages(channelId), {
+  method: "POST",
+  headers: {
+    authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}`,
+    "content-type": "application/json",
+  },
+  body: JSON.stringify(toMessage(<PingMessage message="Scheduled ping" />)),
+})
+```
+
+`toMessage()` accepts any `<message>` element or function component returning one (with `MessageFlags.IsComponentsV2` already set in `flags`) and throws a `TypeError` for bare components. Its return type (`MessageData`) is assignable to Discord REST message body types (channel messages, edits, and webhooks) and can be spread with endpoint-specific fields such as `message_reference` or `username`.

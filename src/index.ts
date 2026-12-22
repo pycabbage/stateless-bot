@@ -3,15 +3,15 @@ import type {
   APIApplicationCommandInteraction,
   APIInteraction,
   APIInteractionResponse,
-  APIInteractionResponseCallbackData,
   APIInteractionResponseDeferredChannelMessageWithSource,
   APIMessageComponentInteraction,
   APIUser,
   RESTGetAPIChannelMessagesResult,
 } from "discord-api-types/v10"
-import type { JSX } from "./jsx-runtime.js"
+import type { JSX, MessageData } from "./jsx-runtime.js"
 
 export { ButtonStyle, MessageFlags } from "discord-api-types/v10"
+export type { MessageData } from "./jsx-runtime.js"
 
 export interface StatelessBotOptions {
   /** Bot token. Used only to edit the original response after the interaction token expires. */
@@ -76,7 +76,8 @@ async function ok(res: Response, method: string): Promise<Response> {
   return res
 }
 
-function dataOf(root: JSX.Element): APIInteractionResponseCallbackData {
+/** Extract the Discord API message body from a `<message>` element (for REST clients or `fetch`) */
+export function toMessage(root: JSX.Element): MessageData {
   if (!("data" in root)) throw new TypeError("root must be <message>")
   return root.data
 }
@@ -123,7 +124,7 @@ function context<I extends APIInteraction>(
     },
     defer: (data) => ({ type: InteractionResponseType.DeferredChannelMessageWithSource, data }),
     edit: async (root) => {
-      const body = dataOf(root)
+      const body = toMessage(root)
       if (!expired(interaction.id)) {
         const path = Routes.webhookMessage(
           interaction.application_id,
@@ -164,7 +165,7 @@ function context<I extends APIInteraction>(
       )
     },
     followup: async (root) => {
-      const body = dataOf(root)
+      const body = toMessage(root)
       if (expired(interaction.id)) {
         throw new Error(
           "Cannot send a follow-up: the interaction token expired (15 minutes). Follow-ups must be sent within that time."

@@ -11,6 +11,7 @@ import {
   defineAction,
   defineCommand,
   restore,
+  toMessage,
 } from "stateless-bot"
 import { handler, verifyKeyMiddleware } from "stateless-bot/hono"
 
@@ -125,6 +126,58 @@ await test("jsx", async (t) => {
         </action-row>
       ),
       /<action-row> cannot contain <text-display>/
+    )
+  })
+})
+
+await test("toMessage", async (t) => {
+  await t.test("extracts data from <message>", () => {
+    assert.deepEqual(
+      toMessage(
+        <message>
+          <text-display>Hello</text-display>
+        </message>
+      ),
+      {
+        flags: MessageFlags.IsComponentsV2,
+        components: [{ type: ComponentType.TextDisplay, content: "Hello" }],
+      }
+    )
+  })
+
+  await t.test("extracts data from a function component", () => {
+    assert.deepEqual(
+      toMessage(<PingMessage message="hi" />),
+      pingJson("Ping me to test the bot.", "hi").data
+    )
+  })
+
+  await t.test("preserves custom flags and message options", () => {
+    assert.deepEqual(
+      toMessage(
+        <message flags={MessageFlags.Ephemeral} allowed_mentions={{ parse: [] }}>
+          <text-display>Secret</text-display>
+        </message>
+      ),
+      {
+        flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
+        allowed_mentions: { parse: [] },
+        components: [{ type: ComponentType.TextDisplay, content: "Secret" }],
+      }
+    )
+  })
+
+  await t.test("throws TypeError on bare components", () => {
+    assert.throws(() => toMessage(<text-display>x</text-display>), {
+      name: "TypeError",
+      message: "root must be <message>",
+    })
+    assert.throws(
+      () => toMessage(<button style={ButtonStyle.Primary} label="Click" actionSetId="a" />),
+      {
+        name: "TypeError",
+        message: "root must be <message>",
+      }
     )
   })
 })

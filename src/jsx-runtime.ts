@@ -4,6 +4,7 @@ import type {
   APIInteractionResponseCallbackData,
   APIInteractionResponseChannelMessageWithSource,
   APIMessageComponent,
+  APIMessageTopLevelComponent,
   ComponentType,
 } from "discord-api-types/v10"
 import { elements, topLevel } from "./elements.js"
@@ -45,6 +46,15 @@ type ChildrenOf<T extends Tag> = (typeof elements)[T] extends { children: infer 
 type ComponentProps = { [T in Tag]: Props<Api<T>, ChildrenOf<T>> }
 type ComponentApi = { [T in Tag]: Api<T> }
 
+/** Message body rendered from `<message>` (Components V2) */
+export interface MessageData extends Omit<
+  APIInteractionResponseCallbackData,
+  "components" | "content" | "embeds" | "poll" | "flags"
+> {
+  flags: MessageFlags
+  components: APIMessageTopLevelComponent[]
+}
+
 /** IS_COMPONENTS_V2 requires content, embeds and poll to be empty (sticker_ids is not in this type) */
 interface MessageProps extends Omit<
   APIInteractionResponseCallbackData,
@@ -53,8 +63,12 @@ interface MessageProps extends Omit<
   children?: Nested<JSX.Element>
 }
 
+export interface MessageResponse extends APIInteractionResponseChannelMessageWithSource {
+  data: MessageData
+}
+
 export namespace JSX {
-  export type Element = ComponentApi[Tag] | APIInteractionResponseChannelMessageWithSource
+  export type Element = ComponentApi[Tag] | MessageResponse
   export type IntrinsicElements = ComponentProps & { [messageTag]: MessageProps }
   export interface ElementChildrenAttribute {
     children: unknown
@@ -140,7 +154,7 @@ function render(tag: Tag, { children, actionSetId, ...rest }: AnyProps): object 
   return out
 }
 
-function message(props: MessageProps): APIInteractionResponseChannelMessageWithSource
+function message(props: MessageProps): MessageResponse
 function message({ children, flags = 0, ...rest }: MessageProps): object {
   const components = flat(children)
   check(messageTag, components, topLevel)
